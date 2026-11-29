@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DineQR - Menu</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f2;color:#222;font-family:Arial,sans-serif}.top{background:#202b24;color:white;padding:25px 18px 22px}.top small{color:#c8d6c9;letter-spacing:1px}.top h1{margin:8px 0;font-size:28px}.top p{margin:0;color:#d8e0d8}.wrap{max-width:650px;margin:auto;padding:16px}.search{width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;font-size:16px;margin-bottom:12px}.cats{display:flex;gap:8px;overflow:auto;margin:8px 0 18px}.cats button{border:0;background:#e6e5e0;border-radius:22px;padding:10px 15px;white-space:nowrap}.cats button.active{background:#202b24;color:white}.item{display:flex;gap:13px;background:white;border-radius:15px;padding:13px;margin-bottom:12px;box-shadow:0 2px 8px #00000008}.item .emoji{width:85px;height:85px;border-radius:12px;background:#f0eee8;display:grid;place-items:center;font-size:40px;flex-shrink:0}.info{flex:1}.info h3{margin:3px 0 6px;font-size:17px}.info p{margin:0 0 9px;color:#777;font-size:13px;line-height:1.35}.price{font-weight:bold}.add{border:0;background:#202b24;color:white;border-radius:9px;padding:8px 14px;float:right}.cartbar{position:sticky;bottom:12px;background:#202b24;color:white;border-radius:14px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 5px 20px #0002;margin-top:20px}.cartbar button{border:0;border-radius:9px;background:#fff;color:#202b24;padding:10px 14px;font-weight:bold}.modal{display:none;position:fixed;inset:0;background:#0008;align-items:flex-end;justify-content:center}.panel{background:white;width:100%;max-width:650px;border-radius:20px 20px 0 0;padding:20px;max-height:85vh;overflow:auto}.panel h2{margin-top:0}.line{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eee}.field{width:100%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:10px;font-size:16px}.submit{width:100%;padding:14px;border:0;background:#202b24;color:white;border-radius:11px;font-size:16px;margin-top:8px}.note{font-size:12px;color:#777;text-align:center;margin:12px 0}
+</style>
+</head>
+<body>
+<header class="top"><small>RESTAURANT MENU</small><h1>Welcome 👋</h1><p>Choose your favourites and place your order.</p></header>
+<main class="wrap"><input class="search" id="search" placeholder="Search menu..." oninput="render()"><div class="cats" id="cats"></div><div id="menu"></div>
+<div class="cartbar"><div><b id="cartCount">0 items</b><br><span id="cartTotal">₹0</span></div><button onclick="openCart()">View Cart →</button></div></main>
+<div class="modal" id="modal" onclick="if(event.target===this)closeCart()"><div class="panel"><h2>Your order</h2><div id="cartItems"></div><input class="field" id="customerName" placeholder="Your name"><input class="field" id="tableNo" placeholder="Table number"><select class="field" id="payment"><option>Pay at counter</option><option>Online payment (demo)</option></select><button class="submit" onclick="placeOrder()">Place order</button><p class="note">Demo version: order is not sent to restaurant yet.</p><button class="submit" style="background:#eee;color:#222" onclick="closeCart()">Continue browsing</button></div></div>
+<script>
+const products=[
+{id:1,name:'Veg Burger',desc:'Fresh veggie patty, lettuce and sauce.',price:99,cat:'Snacks',emoji:'🍔'},
+{id:2,name:'French Fries',desc:'Golden crispy potato fries.',price:79,cat:'Snacks',emoji:'🍟'},
+{id:3,name:'Margherita Pizza',desc:'Cheese, tomato and herbs.',price:179,cat:'Pizza',emoji:'🍕'},
+{id:4,name:'Paneer Pizza',desc:'Paneer, capsicum and cheese.',price:229,cat:'Pizza',emoji:'🍕'},
+{id:5,name:'Masala Dosa',desc:'Crispy dosa with potato masala.',price:119,cat:'Meals',emoji:'🥞'},
+{id:6,name:'Veg Thali',desc:'A wholesome Indian meal.',price:159,cat:'Meals',emoji:'🍛'},
+{id:7,name:'Cold Coffee',desc:'Chilled creamy coffee.',price:89,cat:'Drinks',emoji:'🥤'},
+{id:8,name:'Fresh Lime',desc:'Refreshing lime drink.',price:49,cat:'Drinks',emoji:'🍋'}];
+let cart={},category='All';const categories=['All',...new Set(products.map(p=>p.cat))];
+function renderCats(){document.getElementById('cats').innerHTML=categories.map(c=>`<button class="${c===category?'active':''}" onclick="category='${c}';renderCats();render()">${c}</button>`).join('')}
+function render(){let q=document.getElementById('search').value.toLowerCase();let shown=products.filter(p=>(category==='All'||p.cat===category)&&p.name.toLowerCase().includes(q));document.getElementById('menu').innerHTML=shown.map(p=>`<div class="item"><div class="emoji">${p.emoji}</div><div class="info"><h3>${p.name}</h3><p>${p.desc}</p><span class="price">₹${p.price}</span><button class="add" onclick="add(${p.id})">Add +</button></div></div>`).join('')||'<p>No items found.</p>';updateCart()}
+function add(id){cart[id]=(cart[id]||0)+1;updateCart()}
+function updateCart(){let count=Object.values(cart).reduce((a,b)=>a+b,0),total=products.reduce((a,p)=>a+p.price*(cart[p.id]||0),0);document.getElementById('cartCount').textContent=count+' item'+(count===1?'':'s');document.getElementById('cartTotal').textContent='₹'+total}
+function openCart(){let html=products.filter(p=>cart[p.id]).map(p=>`<div class="line"><span>${p.name} × ${cart[p.id]}</span><b>₹${p.price*cart[p.id]}</b></div>`).join('');if(!html){alert('Your cart is empty. Add items first.');return}document.getElementById('cartItems').innerHTML=html+`<div class="line"><b>Total</b><b>₹${products.reduce((a,p)=>a+p.price*(cart[p.id]||0),0)}</b></div>`;document.getElementById('modal').style.display='flex'}
+function closeCart(){document.getElementById('modal').style.display='none'}
+function placeOrder(){let name=document.getElementById('customerName').value.trim(),table=document.getElementById('tableNo').value.trim();if(!name||!table){alert('Please enter your name and table number.');return}alert('Demo only: Order prepared for '+name+' (Table '+table+'). It is not sent to the restaurant yet.');cart={};updateCart();closeCart()}
+renderCats();render();
+</script>
+</body>
+</html>
