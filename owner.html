@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DineQR Owner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f4f6f8;color:#17202a}header{background:#153b2b;color:white;padding:22px 18px}header h1{margin:0 0 5px;font-size:24px}header p{margin:0;color:#d4e6db}main{max-width:760px;margin:auto;padding:18px}.card{background:white;border-radius:14px;padding:18px;margin:14px 0;box-shadow:0 2px 10px #0000000d}h2{margin-top:0;font-size:19px}.row{display:flex;gap:9px;flex-wrap:wrap}input,button{font-size:16px;padding:12px;border-radius:9px;border:1px solid #d4d9df}input{flex:1;min-width:150px}button{background:#176b46;color:white;border:0;font-weight:700;cursor:pointer}button.secondary{background:#edf2f0;color:#173c2c;border:1px solid #d8e2dc}.table-card{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.qr{width:170px;height:170px;object-fit:contain;border:1px solid #eee;border-radius:8px;background:white}.table-info{flex:1;min-width:180px}.small{font-size:13px;color:#5a6670;line-height:1.5}.status{display:inline-block;padding:5px 8px;background:#e6f5eb;color:#166336;border-radius:7px;font-size:12px;font-weight:bold}.warn{background:#fff4dd;color:#7c5000;padding:12px;border-radius:9px;font-size:14px;line-height:1.5}.empty{color:#68737c;padding:12px 0}.table-title{font-weight:bold;font-size:18px;margin-bottom:8px}footer{font-size:12px;color:#68737c;text-align:center;padding:16px}
+</style></head>
+<body>
+<header><h1>🍽️ DineQR Owner</h1><p>Restaurant tables and QR code setup</p></header>
+<main>
+<div class="card"><h2>Add a table</h2><div class="row"><input id="tableName" placeholder="Table name (e.g. Table 1)" maxlength="40"><button id="addBtn">Add table</button></div><p class="small">QR codes are created once per table and saved on this device. Keep/download the QR image for printing.</p></div>
+<div class="warn"><strong>Important:</strong> After a table QR is generated, this page will not offer a generate-again button for that table. You can download the same saved QR image again for printing.</div>
+<div class="card"><h2>Your tables</h2><div id="tables"></div></div>
+</main><footer>DineQR Owner prototype • QR links open the customer menu page</footer>
+<script>
+const STORE='dineqr_owner_tables_v1';
+let tables=[];try{tables=JSON.parse(localStorage.getItem(STORE)||'[]')}catch(e){tables=[]}
+const save=()=>localStorage.setItem(STORE,JSON.stringify(tables));
+function customerLink(table){return new URL('customer.html?table='+encodeURIComponent(table.name),location.href).href}
+function qrImageUrl(link){return 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data='+encodeURIComponent(link)}
+function render(){const root=document.getElementById('tables');root.innerHTML='';if(!tables.length){root.innerHTML='<p class="empty">No tables yet. Add your first table above.</p>';return}
+tables.forEach((t,i)=>{const div=document.createElement('div');div.className='card table-card';let info=document.createElement('div');info.className='table-info';info.innerHTML='<div class="table-title"></div><span class="status">QR saved</span><p class="small">This table QR has already been generated and saved. Use the same QR each time.</p>';
+info.querySelector('.table-title').textContent=t.name;
+if(t.qrLink){const img=document.createElement('img');img.className='qr';img.alt='Saved QR for '+t.name;img.src=t.qrImage;img.loading='lazy';img.onerror=()=>{img.alt='QR image unavailable. Download may need internet.'};div.appendChild(img);const actions=document.createElement('div');actions.className='row';const dl=document.createElement('button');dl.textContent='Download same QR';dl.onclick=()=>downloadQR(t);const copy=document.createElement('button');copy.className='secondary';copy.textContent='Copy menu link';copy.onclick=async()=>{try{await navigator.clipboard.writeText(t.qrLink);copy.textContent='Copied!'}catch(e){prompt('Copy this menu link:',t.qrLink)}};actions.append(dl,copy);info.append(actions)}else{const make=document.createElement('button');make.textContent='Generate QR (one time)';make.onclick=()=>{t.qrLink=customerLink(t);t.qrImage=qrImageUrl(t.qrLink);t.generatedAt=new Date().toISOString();save();render()};info.append(make)}
+const remove=document.createElement('button');remove.className='secondary';remove.textContent='Remove table';remove.style.marginTop='10px';remove.onclick=()=>{if(confirm('Remove '+t.name+' from this device? This does not invalidate a QR image already downloaded.')){tables.splice(i,1);save();render()}};info.append(remove);div.append(info);root.append(div)})}
+function downloadQR(t){const a=document.createElement('a');a.href=t.qrImage;a.download='DineQR-'+t.name.replace(/[^a-z0-9-_]/gi,'_')+'.png';a.target='_blank';a.rel='noopener';a.click()}
+document.getElementById('addBtn').onclick=()=>{const inp=document.getElementById('tableName');const name=inp.value.trim();if(!name){alert('Please enter a table name.');return}if(tables.some(t=>t.name.toLowerCase()===name.toLowerCase())){alert('That table name already exists.');return}tables.push({name,qrLink:null,qrImage:null});save();inp.value='';render()};
+document.getElementById('tableName').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('addBtn').click()});render();
+</script></body></html>
